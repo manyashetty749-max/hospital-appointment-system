@@ -1,0 +1,28 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Create Admin | CarePoint</title>
+    <link rel="stylesheet"
+    href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="login-container">
+    <h2>CarePoint Hospital</h2>
+    <h3>Create Admin Account</h3>
+
+    <form method="POST">
+        <input type="text" name="username"
+               placeholder="Choose Username" required>
+
+        <input type="password" name="password"
+               placeholder="Choose Password" required
+               minlength="8">
+
+        <button type="submit">Create Account</button>
+    </form>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - CarePoint Hospital</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="container" style="max-width: 1150px;">
+        <h1>Admin Dashboard</h1>
+        <p style="text-align: center; margin-bottom: 20px;">
+            <a href="/" style="color: #1677c8; font-weight: bold; text-decoration: none;">← Back to Booking Page</a>
+            <a href="/logout">Logout</a>
+        </p>
+
+<div class="dashboard-stats">
+
+    <div class="stat-card">
+        <h3>Total Patients</h3>
+        <h1>{{ total_patients }}</h1>
+    </div>
+
+    <div class="stat-card">
+        <h3>Total Doctors</h3>
+        <h1>{{ total_doctors }}</h1>
+    </div>
+
+    <div class="stat-card">
+        <h3>Total Appointments</h3>
+        <h1>{{ total_appointments }}</h1>
+    </div>
+
+    <div class="stat-card">
+        <h3>Pending</h3>
+        <h1>{{ pending }}</h1>
+    </div>
+
+    <div class="stat-card">
+        <h3>Confirmed</h3>
+        <h1>{{ confirmed }}</h1>
+    </div>
+
+    <div class="stat-card">
+        <h3>Cancelled</h3>
+        <h1>{{ cancelled }}</h1>
+    </div>
+
+</div>
+<div class="chart-container">
+    <h2>Appointment Analytics</h2>
+    <canvas id="appointmentChart"></canvas>
+</div>
+
+<script>
+const ctx = document.getElementById('appointmentChart');
+
+new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+        labels: ['Pending', 'Confirmed', 'Cancelled'],
+        datasets: [{
+            data: [
+                {{ pending }},
+                {{ confirmed }},
+                {{ cancelled }}
+            ],
+            backgroundColor: [
+                '#f5b942',
+                '#22a06b',
+                '#e05252'
+            ],
+            borderWidth: 1
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                position: 'bottom'
+            }
+        }
+    }
+});
+</script>
+        <section class="card">
+            <h2>All Appointments</h2>
+
+<form method="GET" action="{{ url_for('admin') }}" class="filter-form">
+
+    <input
+        type="text"
+        name="search"
+        placeholder="Search patient name"
+        value="{{ search }}"
+    >
+
+    <select name="status">
+        <option value="">All Statuses</option>
+        <option value="Pending"
+            {% if selected_status == 'Pending' %}selected{% endif %}>
+            Pending
+        </option>
+        <option value="Confirmed"
+            {% if selected_status == 'Confirmed' %}selected{% endif %}>
+            Confirmed
+        </option>
+        <option value="Cancelled"
+            {% if selected_status == 'Cancelled' %}selected{% endif %}>
+            Cancelled
+        </option>
+    </select>
+
+    <input
+        type="date"
+        name="date"
+        value="{{ selected_date }}"
+    >
+
+    <button type="submit">Search / Filter</button>
+
+    <a href="{{ url_for('admin') }}" class="reset-btn">Reset</a>
+
+</form>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Patient</th>
+                        <th>Phone</th>
+                        <th>Doctor</th>
+                        <th>Specialization</th>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for appt in appointments %}
+                    <tr>
+                        <td>{{ appt.appointment_id }}</td>
+                        <td>{{ appt.patient_name }}</td>
+                        <td>{{ appt.phone }}</td>
+                        <td>{{ appt.doctor_name }}</td>
+                        <td>{{ appt.specialization }}</td>
+                        <td>{{ appt.appointment_date }}</td>
+                        <td>{{ appt.appointment_time }}</td>
+                        <td><strong>{{ appt.status or 'Scheduled' }}</strong></td>
+                        <td>
+                            <form action="/update_status/{{ appt.appointment_id }}/Confirmed" method="POST" style="display:inline;">
+                                <button type="submit" style="background:#27ae60; color:white; border:none; padding:6px 10px; border-radius:4px; cursor:pointer;">Confirm</button>
+                            </form>
+                            <form action="/update_status/{{ appt.appointment_id }}/Cancelled" method="POST" style="display:inline;">
+                                <button type="submit" style="background:#e74c3c; color:white; border:none; padding:6px 10px; border-radius:4px; cursor:pointer;">Cancel</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    </div>
+</body>
+</html>

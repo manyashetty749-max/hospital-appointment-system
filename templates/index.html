@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>CarePoint Hospital</title>
+    <link rel="stylesheet"
+    href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<header>
+    <h2>CarePoint Hospital</h2>
+    <nav>
+        <a href="/">Home</a>
+        <a href="#doctors">Doctors</a>
+        <a href="#contact">Contact</a>
+    </nav>
+</header>
+
+<section class="hero">
+    <h1>Your Health, Our Priority</h1>
+    <p style="text-align: center; margin-bottom: 20px;">
+    <a href="/admin" style="color: #1677c8; font-weight: bold; text-decoration: none;">Go to Admin Dashboard →</a>
+    </p>
+
+    <p>Book your hospital appointment easily.</p>
+    <a href="#doctors" class="btn">Explore Doctors</a>
+</section>
+
+<section id="doctors">
+    <h2>Our Specialist Doctors</h2>
+
+    <div class="doctor-container">
+        {% for doctor in doctors %}
+        <div class="doctor-card">
+            <h3>{{ doctor.name }}</h3>
+            <p>{{ doctor.specialization }}</p>
+            <p>Phone: {{ doctor.phone }}</p>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<section id="booking">
+    <h2>Book Your Appointment</h2>
+
+    <form action="/book" method="POST" class="booking-form">
+
+        <input type="text" name="name"
+               placeholder="Patient Name" required>
+
+        <input type="number" name="age"
+               placeholder="Age" min="1" max="120" required>
+
+        <select name="gender" required>
+            <option value="">Select Gender</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+        </select>
+
+        <input type="tel" name="phone"
+               placeholder="Phone Number" required>
+
+        <input type="email" name="email"
+               placeholder="Email Address" required>
+
+        <select name="doctor_id" required>
+            <option value="">Choose Doctor</option>
+            {% for doctor in doctors %}
+            <option value="{{ doctor.doctor_id }}">
+                {{ doctor.name }} - {{ doctor.specialization }}
+            </option>
+            {% endfor %}
+        </select>
+
+        <input type="date" name="date" required>
+        <input type="time" name="time" required>
+
+        <button type="submit">Book Appointment</button>
+
+    </form>
+</section>
+
+
+<footer id="contact">
+    <p>CarePoint Hospital | Your Health Matters</p>
+</footer>
+
+</body>
+</html>
