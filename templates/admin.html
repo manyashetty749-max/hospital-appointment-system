@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,161 +8,310 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
+
 <body>
-    <div class="container" style="max-width: 1150px;">
-        <h1>Admin Dashboard</h1>
-        <p style="text-align: center; margin-bottom: 20px;">
-            <a href="/" style="color: #1677c8; font-weight: bold; text-decoration: none;">← Back to Booking Page</a>
-            <a href="/logout">Logout</a>
-        </p>
+<div class="container" style="max-width: 1150px;">
 
-<div class="dashboard-stats">
+    <h1>Admin Dashboard</h1>
 
-    <div class="stat-card">
-        <h3>Total Patients</h3>
-        <h1>{{ total_patients }}</h1>
+    <p style="text-align:center; margin-bottom:20px;">
+        <a href="/" style="color:#1677c8; font-weight:bold; text-decoration:none;">
+            ← Back to Booking Page
+        </a>
+        &nbsp;&nbsp;
+        <a href="/logout">Logout</a>
+    </p>
+
+    <p id="live-status" style="text-align:center; color:#16834a;">
+        Live updates enabled
+    </p>
+
+    <!-- Dashboard Statistics -->
+    <div class="dashboard-stats">
+
+        <div class="stat-card">
+            <h3>Total Patients</h3>
+            <h1 id="total-patients">{{ total_patients }}</h1>
+        </div>
+
+        <div class="stat-card">
+            <h3>Total Doctors</h3>
+            <h1 id="total-doctors">{{ total_doctors }}</h1>
+        </div>
+
+        <div class="stat-card">
+            <h3>Total Appointments</h3>
+            <h1 id="total-appointments">{{ total_appointments }}</h1>
+        </div>
+
+        <div class="stat-card">
+            <h3>Pending</h3>
+            <h1 id="pending-count">{{ pending }}</h1>
+        </div>
+
+        <div class="stat-card">
+            <h3>Confirmed</h3>
+            <h1 id="confirmed-count">{{ confirmed }}</h1>
+        </div>
+
+        <div class="stat-card">
+            <h3>Cancelled</h3>
+            <h1 id="cancelled-count">{{ cancelled }}</h1>
+        </div>
+
     </div>
 
-    <div class="stat-card">
-        <h3>Total Doctors</h3>
-        <h1>{{ total_doctors }}</h1>
+    <!-- Appointment Chart -->
+    <div class="chart-container">
+        <h2>Appointment Analytics</h2>
+        <canvas id="appointmentChart"></canvas>
     </div>
 
-    <div class="stat-card">
-        <h3>Total Appointments</h3>
-        <h1>{{ total_appointments }}</h1>
-    </div>
+    <!-- Appointment Table -->
+    <section class="card">
+        <h2>All Appointments</h2>
 
-    <div class="stat-card">
-        <h3>Pending</h3>
-        <h1>{{ pending }}</h1>
-    </div>
+        <form method="GET" action="{{ url_for('admin') }}" class="filter-form">
 
-    <div class="stat-card">
-        <h3>Confirmed</h3>
-        <h1>{{ confirmed }}</h1>
-    </div>
+            <input type="text"
+                   name="search"
+                   placeholder="Search patient name"
+                   value="{{ search }}">
 
-    <div class="stat-card">
-        <h3>Cancelled</h3>
-        <h1>{{ cancelled }}</h1>
-    </div>
+            <select name="status">
+                <option value="">All Statuses</option>
+                <option value="Pending" {% if selected_status == 'Pending' %}selected{% endif %}>Pending</option>
+                <option value="Confirmed" {% if selected_status == 'Confirmed' %}selected{% endif %}>Confirmed</option>
+                <option value="Cancelled" {% if selected_status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+            </select>
 
-</div>
-<div class="chart-container">
-    <h2>Appointment Analytics</h2>
-    <canvas id="appointmentChart"></canvas>
+            <input type="date" name="date" value="{{ selected_date }}">
+
+            <button type="submit">Search / Filter</button>
+            <a href="{{ url_for('admin') }}" class="reset-btn">Reset</a>
+
+        </form>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Patient</th>
+                    <th>Phone</th>
+                    <th>Doctor</th>
+                    <th>Specialization</th>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody id="appointment-table">
+                {% for appt in appointments %}
+                <tr>
+                    <td>{{ appt.appointment_id }}</td>
+                    <td>{{ appt.patient_name }}</td>
+                    <td>{{ appt.phone }}</td>
+                    <td>{{ appt.doctor_name }}</td>
+                    <td>{{ appt.specialization }}</td>
+                    <td>{{ appt.appointment_date }}</td>
+                    <td>{{ appt.appointment_time }}</td>
+                    <td><strong>{{ appt.status or 'Scheduled' }}</strong></td>
+                    <td>
+                        <form action="/update_status/{{ appt.appointment_id }}/Confirmed" method="POST" style="display:inline;">
+                            <button type="submit" style="background:#27ae60;color:white;border:0;padding:6px 10px;border-radius:4px;cursor:pointer;">Confirm</button>
+                        </form>
+
+                        <form action="/update_status/{{ appt.appointment_id }}/Cancelled" method="POST" style="display:inline;">
+                            <button type="submit" style="background:#e74c3c;color:white;border:0;padding:6px 10px;border-radius:4px;cursor:pointer;">Cancel</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+
+    <!-- Patient Records -->
+    <section class="card" style="margin-top:25px;">
+        <h2>Patient Records</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Age</th>
+                    <th>Gender</th>
+                    <th>Phone</th>
+                    <th>Email</th>
+                </tr>
+            </thead>
+            <tbody id="patient-table">
+                <tr><td colspan="6">Loading patient records...</td></tr>
+            </tbody>
+        </table>
+    </section>
+
 </div>
 
 <script>
-const ctx = document.getElementById('appointmentChart');
+const chartContext = document.getElementById("appointmentChart");
 
-new Chart(ctx, {
-    type: 'doughnut',
+const appointmentChart = new Chart(chartContext, {
+    type: "doughnut",
     data: {
-        labels: ['Pending', 'Confirmed', 'Cancelled'],
+        labels: ["Pending", "Confirmed", "Cancelled"],
         datasets: [{
             data: [
                 {{ pending }},
                 {{ confirmed }},
                 {{ cancelled }}
             ],
-            backgroundColor: [
-                '#f5b942',
-                '#22a06b',
-                '#e05252'
-            ],
+            backgroundColor: ["#f5b942", "#22a06b", "#e05252"],
             borderWidth: 1
         }]
     },
     options: {
         responsive: true,
         plugins: {
-            legend: {
-                position: 'bottom'
-            }
+            legend: { position: "bottom" }
         }
     }
 });
+
+function addCell(row, value) {
+    const cell = document.createElement("td");
+    cell.textContent = value ?? "";
+    row.appendChild(cell);
+}
+
+async function updateDashboard() {
+    try {
+        // Preserve current search, status and date filters
+        const filters = new URLSearchParams(window.location.search);
+
+        const response = await fetch(
+            "/api/admin/dashboard?" + filters.toString(),
+            { cache: "no-store" }
+        );
+
+        if (response.status === 401) {
+            window.location.href = "/login";
+            return;
+        }
+
+        if (!response.ok) {
+            throw new Error("Dashboard data could not be loaded");
+        }
+
+        const data = await response.json();
+
+        // Update statistics
+        document.getElementById("total-patients").textContent = data.total_patients;
+        document.getElementById("total-doctors").textContent = data.total_doctors;
+        document.getElementById("total-appointments").textContent = data.total_appointments;
+        document.getElementById("pending-count").textContent = data.pending;
+        document.getElementById("confirmed-count").textContent = data.confirmed;
+        document.getElementById("cancelled-count").textContent = data.cancelled;
+
+        // Update chart
+        appointmentChart.data.datasets[0].data = [
+            data.pending,
+            data.confirmed,
+            data.cancelled
+        ];
+        appointmentChart.update();
+
+        // Update appointment table
+        const appointmentTable = document.getElementById("appointment-table");
+        appointmentTable.replaceChildren();
+
+        if (data.appointments.length === 0) {
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+            cell.colSpan = 9;
+            cell.textContent = "No appointments found.";
+            row.appendChild(cell);
+            appointmentTable.appendChild(row);
+        }
+
+        data.appointments.forEach(appt => {
+            const row = document.createElement("tr");
+
+            addCell(row, appt.appointment_id);
+            addCell(row, appt.patient_name);
+            addCell(row, appt.phone);
+            addCell(row, appt.doctor_name);
+            addCell(row, appt.specialization);
+            addCell(row, appt.appointment_date);
+            addCell(row, appt.appointment_time);
+            addCell(row, appt.status || "Scheduled");
+
+            const actions = document.createElement("td");
+
+            ["Confirmed", "Cancelled"].forEach(status => {
+                const form = document.createElement("form");
+                form.method = "POST";
+                form.action = `/update_status/${appt.appointment_id}/${status}`;
+                form.style.display = "inline";
+
+                const button = document.createElement("button");
+                button.type = "submit";
+                button.textContent = status === "Confirmed" ? "Confirm" : "Cancel";
+                button.style.cssText = status === "Confirmed"
+                    ? "background:#27ae60;color:white;border:0;padding:6px 10px;border-radius:4px;cursor:pointer;"
+                    : "background:#e74c3c;color:white;border:0;padding:6px 10px;border-radius:4px;cursor:pointer;";
+
+                form.appendChild(button);
+                actions.appendChild(form);
+            });
+
+            row.appendChild(actions);
+            appointmentTable.appendChild(row);
+        });
+
+        // Update patient records
+        const patientTable = document.getElementById("patient-table");
+        patientTable.replaceChildren();
+
+        if (data.patients.length === 0) {
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+            cell.colSpan = 6;
+            cell.textContent = "No patient records found.";
+            row.appendChild(cell);
+            patientTable.appendChild(row);
+        }
+
+        data.patients.forEach(patient => {
+            const row = document.createElement("tr");
+
+            addCell(row, patient.patient_id);
+            addCell(row, patient.name);
+            addCell(row, patient.age);
+            addCell(row, patient.gender);
+            addCell(row, patient.phone);
+            addCell(row, patient.email);
+
+            patientTable.appendChild(row);
+        });
+
+        document.getElementById("live-status").textContent =
+            "Live updates enabled • Last checked: " + new Date().toLocaleTimeString();
+
+    } catch (error) {
+        console.error(error);
+        document.getElementById("live-status").textContent =
+            "Unable to update. Check Flask connection.";
+    }
+}
+
+// Initial update and automatic checks every 5 seconds
+updateDashboard();
+setInterval(updateDashboard, 5000);
 </script>
-        <section class="card">
-            <h2>All Appointments</h2>
 
-<form method="GET" action="{{ url_for('admin') }}" class="filter-form">
-
-    <input
-        type="text"
-        name="search"
-        placeholder="Search patient name"
-        value="{{ search }}"
-    >
-
-    <select name="status">
-        <option value="">All Statuses</option>
-        <option value="Pending"
-            {% if selected_status == 'Pending' %}selected{% endif %}>
-            Pending
-        </option>
-        <option value="Confirmed"
-            {% if selected_status == 'Confirmed' %}selected{% endif %}>
-            Confirmed
-        </option>
-        <option value="Cancelled"
-            {% if selected_status == 'Cancelled' %}selected{% endif %}>
-            Cancelled
-        </option>
-    </select>
-
-    <input
-        type="date"
-        name="date"
-        value="{{ selected_date }}"
-    >
-
-    <button type="submit">Search / Filter</button>
-
-    <a href="{{ url_for('admin') }}" class="reset-btn">Reset</a>
-
-</form>
-
-            <table>
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Patient</th>
-                        <th>Phone</th>
-                        <th>Doctor</th>
-                        <th>Specialization</th>
-                        <th>Date</th>
-                        <th>Time</th>
-                        <th>Status</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for appt in appointments %}
-                    <tr>
-                        <td>{{ appt.appointment_id }}</td>
-                        <td>{{ appt.patient_name }}</td>
-                        <td>{{ appt.phone }}</td>
-                        <td>{{ appt.doctor_name }}</td>
-                        <td>{{ appt.specialization }}</td>
-                        <td>{{ appt.appointment_date }}</td>
-                        <td>{{ appt.appointment_time }}</td>
-                        <td><strong>{{ appt.status or 'Scheduled' }}</strong></td>
-                        <td>
-                            <form action="/update_status/{{ appt.appointment_id }}/Confirmed" method="POST" style="display:inline;">
-                                <button type="submit" style="background:#27ae60; color:white; border:none; padding:6px 10px; border-radius:4px; cursor:pointer;">Confirm</button>
-                            </form>
-                            <form action="/update_status/{{ appt.appointment_id }}/Cancelled" method="POST" style="display:inline;">
-                                <button type="submit" style="background:#e74c3c; color:white; border:none; padding:6px 10px; border-radius:4px; cursor:pointer;">Cancel</button>
-                            </form>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </section>
-    </div>
 </body>
 </html>
